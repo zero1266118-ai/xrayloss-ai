@@ -39,6 +39,7 @@ input[type=text]{background:var(--box);color:var(--ink);border:1px solid var(--l
 <h1>AI pengenal bagian tubuh: tangan, kaki, kepala</h1>
 <div class="mute">Kelompok XRAYLOSS · MediaPipe (Hand Landmarker, Pose Landmarker, Face Detector) · bisa di laptop dan HP</div>
 <div id="status">Memuat model AI…</div>
+<div id="offline" class="mute"></div>
 <div class="tabs"><button id="tCam" class="on">Kamera</button><button id="tFoto">Foto (uji data)</button></div>
 
 <div id="pCam" class="grid">
@@ -248,6 +249,25 @@ $('clear').onclick=()=>{$('thumbs').innerHTML='';benar=0;total=0;$('score').text
 // ===== Tab =====
 $('tCam').onclick=()=>{$('pCam').style.display='';$('pFoto').style.display='none';$('tCam').classList.add('on');$('tFoto').classList.remove('on');if(video.srcObject){setMode('VIDEO').then(()=>{jalan=true;loop()})}};
 $('tFoto').onclick=()=>{jalan=false;$('pCam').style.display='none';$('pFoto').style.display='';$('tFoto').classList.add('on');$('tCam').classList.remove('on')};
+
+// ===== Mode offline: simpan halaman + model di HP (service worker) =====
+const FILE_PENTING=[
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+  'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
+  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.wasm'
+];
+async function cekOffline(){
+  try{
+    const ks=await caches.keys();let ada=0;
+    for(const k of ks){const c=await caches.open(k);for(const u of FILE_PENTING)if(await c.match(u,{ignoreVary:true}))ada++}
+    $('offline').textContent=ada>=FILE_PENTING.length?'✓ Siap offline: halaman AI bisa dibuka hanya dengan WiFi XRAYLOSS':'Menyimpan untuk offline… ('+ada+'/'+FILE_PENTING.length+'). Biarkan halaman terbuka dengan internet.';
+    if(ada<FILE_PENTING.length)setTimeout(cekOffline,3000);
+  }catch(e){$('offline').textContent='Mode offline tidak tersedia di browser ini'}
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>cekOffline()).catch(e=>{$('offline').textContent='Mode offline gagal: '+e.message});
+}
 
 init().catch(e=>{$('status').textContent='Gagal memuat model. Pastikan ada internet. ('+e.message+')'});
 </script>
